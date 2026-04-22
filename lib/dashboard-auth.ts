@@ -1,19 +1,47 @@
-import { Role } from "@prisma/client";
 import { redirect } from "next/navigation";
 
-import { getAuthSession } from "@/auth";
+import { parseDashboardRole, type DashboardRole } from "@/lib/roles";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
-export async function requireDashboardUser() {
-  const session = await getAuthSession();
-  if (!session?.user?.id) {
+export type DashboardUser = {
+  id: string;
+  email: string;
+  name: string;
+  role: DashboardRole;
+};
+
+export async function requireDashboardUser(): Promise<DashboardUser> {
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
     redirect("/login");
   }
-  return session.user;
+
+  const role = parseDashboardRole(user.app_metadata);
+  if (!role) {
+    redirect("/login?error=missing_role");
+  }
+
+  const name =
+    (typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name) ||
+    (typeof user.user_metadata?.name === "string" && user.user_metadata.name) ||
+    user.email ||
+    "Usuario";
+
+  return {
+    id: user.id,
+    email: user.email ?? "",
+    name,
+    role,
+  };
 }
 
-export async function requireAdminUser() {
+export async function requireAdminUser(): Promise<DashboardUser> {
   const user = await requireDashboardUser();
-  if (user.role !== Role.ADMIN) {
+  if (user.role !== "ADMIN") {
     redirect("/dashboard");
   }
   return user;

@@ -8,6 +8,11 @@ const nextConfig: NextConfig = {
         hostname: "srtoqhmjydbpmwhyuurw.supabase.co",
         pathname: "/storage/v1/object/public/**",
       },
+      {
+        protocol: "https",
+        hostname: "zdfhpscskxhjadmtkqeu.supabase.co",
+        pathname: "/storage/v1/object/public/**",
+      },
     ],
   },
 };

@@ -1,11 +1,15 @@
 import { redirect } from "next/navigation";
 
-import { getAuthSession } from "@/auth";
 import { LoginForm } from "@/components/login-form";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export default async function LoginPage() {
-  const session = await getAuthSession();
-  if (session?.user) {
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (user) {
     redirect("/dashboard");
   }
 

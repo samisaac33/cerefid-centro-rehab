@@ -3,13 +3,10 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-}
-
-enum Role {
-  ADMIN
-  RECEPTION
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Migrations use direct Postgres; avoids Supabase session pooler :5432 MaxClientsInSessionMode during migrate deploy.
+  directUrl = env("DIRECT_URL")
 }
 
 enum AppointmentStatus {
@@ -41,18 +38,6 @@ enum PaymentMethod {
   CASH
   TRANSFER
   CARD
-}
-
-model User {
-  id           String        @id @default(cuid())
-  name         String
-  email        String        @unique
-  passwordHash String
-  role         Role
-  isActive     Boolean       @default(true)
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  activities   ActivityLog[]
 }
 
 model Patient {
@@ -159,13 +144,3 @@ model ReminderLog {
   appointment    Appointment     @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
 }
 
-model ActivityLog {
-  id          String   @id @default(cuid())
-  userId      String
-  action      String
-  entityType  String
-  entityId    String?
-  details     String?
-  createdAt   DateTime @default(now())
-  user        User     @relation(fields: [userId], references: [id], onDelete: Restrict)
-}

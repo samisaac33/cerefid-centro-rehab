@@ -23,7 +23,9 @@ const localBusinessJsonLd = {
   telephone: site.phones.map((p) => p.tel).join(", "),
   address: {
     "@type": "PostalAddress",
-    streetAddress: site.address.line,
+    streetAddress: site.address.streetAddress,
+    addressLocality: site.address.locality,
+    addressRegion: site.address.region,
     addressCountry: "EC",
   },
   geo: {

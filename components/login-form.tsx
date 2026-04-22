@@ -1,8 +1,9 @@
 "use client";
 
-import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+
+import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
 export function LoginForm() {
   const [loading, setLoading] = useState(false);
@@ -16,31 +17,34 @@ export function LoginForm() {
     setError(null);
 
     const formData = new FormData(e.currentTarget);
-    const email = String(formData.get("email") ?? "");
+    const email = String(formData.get("email") ?? "").trim();
     const password = String(formData.get("password") ?? "");
-    const result = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
 
-    if (result?.error) {
+    const supabase = createBrowserSupabaseClient();
+    const { error: signError } = await supabase.auth.signInWithPassword({ email, password });
+
+    if (signError) {
       setError("Credenciales inválidas.");
       setLoading(false);
       return;
     }
 
-    router.push("/dashboard");
+    const redirectTo = searchParams.get("redirect") ?? "/dashboard";
+    router.push(redirectTo.startsWith("/") ? redirectTo : "/dashboard");
     router.refresh();
   }
 
   const externalError = searchParams.get("error");
+  const errorMessage =
+    externalError === "missing_role"
+      ? "Tu usuario no tiene rol asignado. Pide a un administrador que configure app_metadata.role (ADMIN o RECEPTION) en Supabase."
+      : externalError;
 
   return (
     <form onSubmit={onSubmit} className="mt-6 space-y-4">
-      {error || externalError ? (
+      {error || errorMessage ? (
         <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-          {error ?? externalError}
+          {error ?? errorMessage}
         </p>
       ) : null}
       <div>

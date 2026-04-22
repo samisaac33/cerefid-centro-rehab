@@ -1,9 +1,12 @@
 import { revalidatePath } from "next/cache";
 
 import { centsToUsd } from "@/lib/currency";
+import { requireAdminUser } from "@/lib/dashboard-auth";
 import { prisma } from "@/lib/prisma";
 
 export default async function FacturacionPage() {
+  await requireAdminUser();
+
   const [patients, services, invoices] = await Promise.all([
     prisma.patient.findMany({ orderBy: { fullName: "asc" }, take: 200 }),
     prisma.serviceCatalog.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
@@ -16,6 +19,7 @@ export default async function FacturacionPage() {
 
   async function createInvoice(formData: FormData) {
     "use server";
+    await requireAdminUser();
     const patientId = String(formData.get("patientId") ?? "");
     const serviceId = String(formData.get("serviceId") ?? "");
     const quantity = Number(formData.get("quantity") ?? 1);
@@ -52,6 +56,7 @@ export default async function FacturacionPage() {
 
   async function addPayment(formData: FormData) {
     "use server";
+    await requireAdminUser();
     const invoiceId = String(formData.get("invoiceId") ?? "");
     const amount = Number(formData.get("amount") ?? 0);
     const method = String(formData.get("method") ?? "") as "CASH" | "TRANSFER" | "CARD";

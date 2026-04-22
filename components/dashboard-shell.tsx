@@ -1,26 +1,20 @@
 "use client";
 
-import { Role } from "@prisma/client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const baseLinks = [
-  { href: "/dashboard", label: "Resumen" },
-  { href: "/dashboard/pacientes", label: "Pacientes" },
-  { href: "/dashboard/citas", label: "Citas" },
-  { href: "/dashboard/facturacion", label: "Facturación" },
-  { href: "/dashboard/recordatorios", label: "Recordatorios" },
-];
+import { getDashboardNavLinks, isDashboardLinkActive } from "@/lib/dashboard-nav";
+import type { DashboardRole } from "@/lib/roles";
 
 export function DashboardShell({
   role,
   children,
 }: Readonly<{
-  role: Role;
+  role: DashboardRole;
   children: React.ReactNode;
 }>) {
   const pathname = usePathname();
-  const links = role === Role.ADMIN ? [...baseLinks, { href: "/dashboard/configuracion", label: "Configuración" }] : baseLinks;
+  const links = getDashboardNavLinks(role);
 
   return (
     <div className="mx-auto flex w-full max-w-7xl gap-6 px-4 py-8 lg:px-8">
@@ -28,7 +22,7 @@ export function DashboardShell({
         <p className="mb-3 text-sm font-semibold text-slate-700">Dashboard CEREFID</p>
         <nav className="space-y-1">
           {links.map((link) => {
-            const isActive = pathname === link.href || pathname.startsWith(`${link.href}/`);
+            const isActive = isDashboardLinkActive(pathname, link.href);
             return (
               <Link
                 key={link.href}

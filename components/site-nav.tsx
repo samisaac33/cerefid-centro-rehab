@@ -3,6 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+
+import { getDashboardNavLinks, isDashboardLinkActive } from "@/lib/dashboard-nav";
+import { createBrowserSupabaseClient } from "@/lib/supabase/client";
+import { parseDashboardRole, type DashboardRole } from "@/lib/roles";
 
 const links = [
   { href: "/", label: "Inicio" },
@@ -35,10 +40,38 @@ function MenuIcon({ open }: { open: boolean }) {
 
 export function SiteNav() {
   const pathname = usePathname();
+  const isDashboard = pathname.startsWith("/dashboard");
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [dashboardRole, setDashboardRole] = useState<DashboardRole | null>(null);
   const panelId = useId();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isDashboard) {
+      setDashboardRole(null);
+      return;
+    }
+    let cancelled = false;
+    void createBrowserSupabaseClient()
+      .auth.getUser()
+      .then(({ data: { user } }) => {
+        if (cancelled) return;
+        setDashboardRole(parseDashboardRole(user?.app_metadata));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setDashboardRole(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isDashboard, pathname]);
 
   const handleClose = useCallback(() => {
     setOpen(false);
@@ -63,6 +96,8 @@ export function SiteNav() {
       window.removeEventListener("keydown", onKey);
     };
   }, [open, handleClose]);
+
+  const dashboardLinks = getDashboardNavLinks(dashboardRole ?? "RECEPTION");
 
   return (
     <>
@@ -106,58 +141,92 @@ export function SiteNav() {
         </button>
       </div>
 
-      {open ? (
-        <div
-          className="fixed inset-0 z-50 flex flex-col sm:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navegación"
-          id={panelId}
-        >
-          <button
-            type="button"
-            className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
-            aria-label="Cerrar menú"
-            onClick={handleClose}
-          />
-          <div className="relative ml-auto flex h-full w-[min(100%,20rem)] flex-col border-l border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-              <p className="text-sm font-semibold text-slate-900">Menú</p>
+      {mounted && open
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-[100] flex flex-col sm:hidden"
+              role="dialog"
+              aria-modal="true"
+              aria-label={isDashboard ? "Navegación del dashboard" : "Navegación"}
+              id={panelId}
+            >
               <button
-                ref={drawerCloseRef}
                 type="button"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-                onClick={handleClose}
+                className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
                 aria-label="Cerrar menú"
-              >
-                <span className="text-2xl leading-none" aria-hidden>
-                  ×
-                </span>
-              </button>
-            </div>
-            <nav aria-label="Principal móvil" className="flex flex-1 flex-col gap-1 overflow-y-auto p-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              {links.map(({ href, label }) => {
-                const active = pathname === href;
-                return (
-                  <Link
-                    key={href}
-                    href={href}
+                onClick={handleClose}
+              />
+              <div className="relative z-[1] ml-auto flex h-full min-h-0 w-[min(100%,20rem)] flex-col border-l border-slate-200 bg-white shadow-xl">
+                <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+                  <p className="text-sm font-semibold text-slate-900">
+                    {isDashboard ? "Dashboard CEREFID" : "Menú"}
+                  </p>
+                  <button
+                    ref={drawerCloseRef}
+                    type="button"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
                     onClick={handleClose}
-                    className={`touch-manipulation rounded-xl px-4 py-3.5 text-base font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${
-                      active
-                        ? "bg-teal-50 text-teal-900"
-                        : "text-slate-800 hover:bg-slate-50 active:bg-slate-100"
-                    }`}
-                    aria-current={active ? "page" : undefined}
+                    aria-label="Cerrar menú"
                   >
-                    {label}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-        </div>
-      ) : null}
+                    <span className="text-2xl leading-none" aria-hidden>
+                      ×
+                    </span>
+                  </button>
+                </div>
+                {isDashboard ? (
+                  <nav
+                    aria-label="Dashboard móvil"
+                    className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
+                  >
+                    {dashboardLinks.map((link) => {
+                      const active = isDashboardLinkActive(pathname, link.href);
+                      return (
+                        <Link
+                          key={link.href}
+                          href={link.href}
+                          onClick={handleClose}
+                          className={`touch-manipulation block rounded-lg px-3 py-2 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${
+                            active
+                              ? "bg-teal-100 font-medium text-teal-900"
+                              : "text-slate-700 hover:bg-slate-100"
+                          }`}
+                          aria-current={active ? "page" : undefined}
+                        >
+                          {link.label}
+                        </Link>
+                      );
+                    })}
+                  </nav>
+                ) : (
+                  <nav
+                    aria-label="Principal móvil"
+                    className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
+                  >
+                    {links.map(({ href, label }) => {
+                      const active = pathname === href;
+                      return (
+                        <Link
+                          key={href}
+                          href={href}
+                          onClick={handleClose}
+                          className={`touch-manipulation rounded-xl px-4 py-3.5 text-base font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${
+                            active
+                              ? "bg-teal-50 text-teal-900"
+                              : "text-slate-800 hover:bg-slate-50 active:bg-slate-100"
+                          }`}
+                          aria-current={active ? "page" : undefined}
+                        >
+                          {label}
+                        </Link>
+                      );
+                    })}
+                  </nav>
+                )}
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

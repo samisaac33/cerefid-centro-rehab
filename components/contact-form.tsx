@@ -21,7 +21,7 @@ function validate(
   if (phone && !/^[\d\s+()-]{6,}$/.test(phone))
     errors.phone = "Revisa el formato del teléfono.";
   if (message.length < 10) errors.message = "Escribe un mensaje de al menos 10 caracteres.";
-  if (!privacy) errors.privacy = "Debes aceptar la política de privacidad.";
+  if (!privacy) errors.privacy = "Debes marcar la casilla de consentimiento.";
 
   if (Object.keys(errors).length > 0) {
     return { values: null, errors };
@@ -209,11 +209,8 @@ export function ContactForm() {
           />
           <div>
             <label htmlFor="privacy" className="text-sm text-slate-700" id="privacy-hint">
-              He leído la{" "}
-              <a href="/privacidad" className="font-medium text-teal-800 underline-offset-2 hover:underline">
-                información básica sobre protección de datos
-              </a>
-              . <span className="text-red-600">*</span>
+              Autorizo el uso de los datos facilitados para responder a esta consulta.{" "}
+              <span className="text-red-600">*</span>
             </label>
             {errors.privacy ? (
               <p id="privacy-error" className="mt-1 text-sm text-red-700">

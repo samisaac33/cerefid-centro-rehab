@@ -1,0 +1,17 @@
+# Variables con secretos: no subir con `vercel` desde tu PC.
+# Configura DATABASE_URL, NEXT_PUBLIC_SUPABASE_* etc. en Vercel → Settings → Environment Variables.
+.env
+.env.*
+!.env.example
+
+# Artefactos y dependencias locales (instalación y build en la nube)
+node_modules
+.next
+out
+build
+coverage
+
+# Metadatos de git / caché (innecesarios en el upload)
+.git
+*.tsbuildinfo
+.vercel

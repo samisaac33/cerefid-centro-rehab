@@ -38,18 +38,29 @@ export default function CentroPage() {
         <SectionHeading
           eyebrow="El centro"
           title="Personal profesional, tecnología y un plan para ti"
-          description={`${site.tagline}. Valoración individual y seguimiento cercano en cada fase de tu recuperación.`}
+          description={`${site.tagline}, en ${site.address.locality} (${site.address.region}, Ecuador). Llevamos ${site.yearsExperience} años de experiencia. Valoración individual y seguimiento cercano en cada fase de tu recuperación.`}
         />
 
         <div className="mt-12 mx-auto max-w-3xl text-center">
           <p className="text-lg leading-relaxed text-slate-600">
-            En {site.name} unimos criterio clínico, equipamiento moderno y un trato directo para que avances con
-            claridad: objetivos concretos, explicación del tratamiento y ajustes según tu evolución.
+            Nos encontramos en {site.address.streetAddress}, en el corazón de {site.address.locality}. En{" "}
+            {site.name} unimos criterio clínico, equipamiento moderno y un trato directo —forjado en más de tres décadas
+            de práctica— para que avances con claridad: objetivos concretos, explicación del tratamiento y ajustes según
+            tu evolución.
           </p>
         </div>
 
         <div className="mt-14">
-          <div className="relative aspect-[21/9] w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-sm">
+          <div className="relative mx-auto aspect-[3/4] w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-sm sm:hidden">
+            <Image
+              src={site.centroOfficeImageUrlMobile}
+              alt={site.centroOfficeImageAlt}
+              fill
+              className="object-cover object-center"
+              sizes="100vw"
+            />
+          </div>
+          <div className="relative hidden aspect-[21/9] w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-sm sm:block">
             <Image
               src={site.centroOfficeImageUrl}
               alt={site.centroOfficeImageAlt}

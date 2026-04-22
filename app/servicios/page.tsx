@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 
 import { ServiceCategories } from "@/components/service-categories";
 import { SectionHeading } from "@/components/hero";
-import { ServiceShowcase } from "@/components/service-showcase";
-import { serviceShowcase, services, site } from "@/lib/site";
+import { ServiceTreatments } from "@/components/service-treatments";
+import { serviceTreatmentCategories, services, site } from "@/lib/site";
+
+const ogTreatment = serviceTreatmentCategories[0]!.items[0]!;
 
 export const metadata: Metadata = {
   title: "Servicios y tratamientos",
@@ -11,34 +13,26 @@ export const metadata: Metadata = {
   openGraph: {
     title: `Servicios · ${site.name}`,
     description: `Tratamientos y líneas de trabajo en ${site.name}.`,
-    images: [{ url: serviceShowcase[0]!.imageUrl, alt: serviceShowcase[0]!.imageAlt }],
+    images: ogTreatment.imageUrl
+      ? [{ url: ogTreatment.imageUrl, alt: ogTreatment.imageAlt ?? ogTreatment.title }]
+      : undefined,
   },
 };
 
 export default function ServiciosPage() {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
-      <SectionHeading
-        eyebrow="Servicios"
-        title="Tratamientos y especialidades"
-        description="Información orientativa. La valoración individual determina el plan más adecuado."
-      />
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+      <section aria-labelledby="servicios-intro">
+        <SectionHeading
+          id="servicios-intro"
+          eyebrow="Servicios"
+          title="Tratamientos, técnicas y equipamiento"
+          description="Terapias manuales, físicas y tecnología de apoyo. Información orientativa: la valoración individual define el plan más adecuado en cada caso."
+        />
 
-      <section className="mt-14" aria-labelledby="servicios-imagenes-heading">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-medium uppercase tracking-wide text-teal-800">En el centro</p>
-          <h2
-            id="servicios-imagenes-heading"
-            className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl"
-          >
-            Técnicas, equipamiento y espacios
-          </h2>
-          <p className="mt-3 text-slate-600">
-            Un vistazo a cómo trabajamos la rehabilitación física con enfoque profesional y seguimiento
-            personalizado.
-          </p>
+        <div className="mt-12 sm:mt-14">
+          <ServiceTreatments categories={serviceTreatmentCategories} />
         </div>
-        <ServiceShowcase items={serviceShowcase} />
       </section>
 
       <ServiceCategories items={services} />
